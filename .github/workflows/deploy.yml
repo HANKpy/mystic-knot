@@ -1,0 +1,38 @@
+name: Deploy to MilesWeb
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+
+    - name: Build project
+      run: npm run build
+
+    - name: Deploy via SSH
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.MILES_WEB_HOST }}
+        username: ${{ secrets.MILES_WEB_USER }}
+        password: ${{ secrets.MILES_WEB_PASSWORD }}
+        port: ${{ secrets.MILES_WEB_PORT }}
+        script: |
+          cd ${{ secrets.DEPLOY_PATH }}
+          echo "Deploying new version..."
+          echo "Deployment completed at $(date)"
